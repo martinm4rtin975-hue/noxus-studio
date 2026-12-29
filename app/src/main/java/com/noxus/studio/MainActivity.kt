@@ -1,5 +1,6 @@
-import android.text.InputType
+
 package com.noxus.studio
+
 import android.app.AlertDialog
 import android.app.Activity
 import android.os.Bundle
@@ -9,13 +10,12 @@ import android.graphics.Typeface
 import android.text.Editable
 import android.text.Spannable
 import android.text.TextWatcher
+import android.text.InputType
 import android.text.style.ForegroundColorSpan
 import android.view.Gravity
-import android.view.inputmethod.InputType
 import android.widget.*
 import android.net.Uri
-import java.io.BufferedReader
-import java.io.InputStreamReader
+
 
 class MainActivity : Activity() {
 
