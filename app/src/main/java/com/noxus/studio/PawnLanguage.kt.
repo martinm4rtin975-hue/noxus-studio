@@ -1,0 +1,63 @@
+
+package com.noxus.studio
+
+import android.graphics.Color
+import io.github.rosemoe.sora.lang.styling.TextStyle
+import io.github.rosemoe.sora.lang.styling.Styles
+import io.github.rosemoe.sora.langs.text.TextAnalyzeResult
+import io.github.rosemoe.sora.langs.text.TextAnalyzer
+import io.github.rosemoe.sora.text.ContentReference
+import io.github.rosemoe.sora.text.CharPosition
+import io.github.rosemoe.sora.lang.Language
+import io.github.rosemoe.sora.lang.analysis.AnalyzeManager
+
+class PawnLanguage : Language {
+
+    override fun getAnalyzeManager(): AnalyzeManager {
+        return PawnAnalyzeManager()
+    }
+
+    override fun getInterruptionLevel(): Int {
+        return Language.INTERRUPTION_LEVEL_STRONG
+    }
+
+    override fun getFormatter() = null
+
+    override fun getSymbolPairs() = emptyList<Char>()
+
+    override fun getIndentAdvance(text: CharSequence): Int {
+        return 4
+    }
+
+    override fun useTab(): Boolean {
+        return false
+    }
+}
+
+class PawnAnalyzeManager : AnalyzeManager() {
+
+    override fun rerun() {
+    }
+
+    override fun destroy() {
+    }
+
+    override fun insert(
+        content: ContentReference,
+        start: CharPosition,
+        end: CharPosition,
+        insertedContent: CharSequence
+    ) {
+    }
+
+    override fun delete(
+        content: ContentReference,
+        start: CharPosition,
+        end: CharPosition,
+        deletedContent: CharSequence
+    ) {
+    }
+
+    override fun reset(content: ContentReference) {
+    }
+}
