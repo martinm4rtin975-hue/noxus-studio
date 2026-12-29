@@ -493,18 +493,78 @@ class MainActivity : Activity() {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
+    
     @Deprecated("Deprecated in Android API")
-    contentResolver.openInputStream(uri)?.use { stream ->
-    val text = stream.bufferedReader().use {
-        it.readText()
+    override fun onActivityResult(
+        requestCode: Int,
+        resultCode: Int,
+        data: Intent?
+    ) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        if (resultCode != RESULT_OK) return
+
+        val uri = data?.data ?: return
+
+        when (requestCode) {
+
+            100 -> {
+                try {
+                    contentResolver.openInputStream(uri)?.use { stream ->
+                        val text = stream.bufferedReader().use {
+                            it.readText()
+                        }
+
+                        activeFile = uri.lastPathSegment
+                            ?.substringAfterLast("/")
+                            ?: "imported.pwn"
+
+                        showPage("EDITOR")
+                        editor.setText(text)
+                    }
+
+                    status.text = "FILE OPENED"
+
+                } catch (e: Exception) {
+                    toast("Open error: ${e.message}")
+                }
+            }
+
+            101 -> {
+                try {
+                    contentResolver.openOutputStream(uri)?.use { output ->
+                        output.write(
+                            editor.text.toString().toByteArray()
+                        )
+                    }
+
+                    status.text = "FILE EXPORTED"
+                    toast("File berhasil diekspor!")
+
+                } catch (e: Exception) {
+                    toast("Export error: ${e.message}")
+                }
+            }
+
+            102 -> {
+                try {
+                    contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    )
+
+                    status.text = "FOLDER ACCESS GRANTED"
+                    toast("Folder berhasil dipilih!")
+
+                } catch (e: Exception) {
+                    toast("Folder error: ${e.message}")
+                }
+            }
+        }
     }
+}
 
-    activeFile = uri.lastPathSegment
-        ?.substringAfterLast("/")
-        ?: "imported.pwn"
-
-    showPage("EDITOR")
-    editor.setText(text)
     }
     ) {
         super.onActivityResult(requestCode, resultCode, data)
