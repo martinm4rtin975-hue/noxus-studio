@@ -494,10 +494,18 @@ class MainActivity : Activity() {
     }
 
     @Deprecated("Deprecated in Android API")
-    override fun onActivityResult(
-        requestCode: Int,
-        resultCode: Int,
-        data: Intent?
+    contentResolver.openInputStream(uri)?.use { stream ->
+    val text = stream.bufferedReader().use {
+        it.readText()
+    }
+
+    activeFile = uri.lastPathSegment
+        ?.substringAfterLast("/")
+        ?: "imported.pwn"
+
+    showPage("EDITOR")
+    editor.setText(text)
+    }
     ) {
         super.onActivityResult(requestCode, resultCode, data)
 
