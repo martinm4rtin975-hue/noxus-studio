@@ -1,4 +1,4 @@
-
+import android.text.InputType
 package com.noxus.studio
 import android.app.AlertDialog
 import android.app.Activity
