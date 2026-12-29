@@ -1,21 +1,21 @@
 
 package com.noxus.studio
 
-import android.app.AlertDialog
 import android.app.Activity
+import android.app.AlertDialog
 import android.os.Bundle
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
+import android.net.Uri
 import android.text.Editable
+import android.text.InputType
 import android.text.Spannable
 import android.text.TextWatcher
-import android.text.InputType
 import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.widget.*
-import android.net.Uri
-
+import java.io.File
 
 class MainActivity : Activity() {
 
@@ -25,7 +25,6 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
 
     private var activeFile = "main.pwn"
-    private var internalFiles = true
 
     private val bg = Color.rgb(13, 17, 28)
     private val panel = Color.rgb(23, 29, 44)
@@ -73,7 +72,7 @@ class MainActivity : Activity() {
         root.addView(header)
 
         val subtitle = TextView(this).apply {
-            text = "ANDROID CODE EDITOR • V2.0"
+            text = "ANDROID CODE EDITOR • V2.1"
             textSize = 10f
             setTextColor(accent)
             setPadding(8, 0, 8, 12)
@@ -151,6 +150,10 @@ class MainActivity : Activity() {
             saveInternal()
         }
 
+        addToolbarButton(toolbar, "EXPORT") {
+            saveExternal()
+        }
+
         addToolbarButton(toolbar, "COMPILE") {
             compilePawn()
         }
@@ -180,9 +183,11 @@ class MainActivity : Activity() {
             gravity = Gravity.TOP or Gravity.START
             setPadding(8, 12, 12, 12)
             setBackgroundColor(Color.TRANSPARENT)
+
             inputType = InputType.TYPE_CLASS_TEXT or
-                    InputType.TYPE_TEXT_FLAG_MULTI_LINE or
-                    InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+
             setHorizontallyScrolling(true)
             isVerticalScrollBarEnabled = true
             minLines = 20
@@ -207,6 +212,7 @@ class MainActivity : Activity() {
         )
 
         editor.addTextChangedListener(object : TextWatcher {
+
             override fun beforeTextChanged(
                 s: CharSequence?, start: Int, count: Int, after: Int
             ) {}
@@ -244,9 +250,12 @@ class MainActivity : Activity() {
     }
 
     private fun updateLineNumbers() {
-        if (!::editor.isInitialized || !::lineNumbers.isInitialized) return
+        if (!::editor.isInitialized ||
+            !::lineNumbers.isInitialized) return
 
-        val count = editor.text.toString().count { it == '\n' } + 1
+        val count = editor.text.toString().count {
+            it == '\n'
+        } + 1
 
         lineNumbers.text = (1..count).joinToString("\n")
     }
@@ -256,11 +265,12 @@ class MainActivity : Activity() {
 
         val editable = editor.text
         val source = editable.toString()
-
         val cursor = editor.selectionStart
 
         editable.getSpans(
-            0, editable.length, ForegroundColorSpan::class.java
+            0,
+            editable.length,
+            ForegroundColorSpan::class.java
         ).forEach {
             editable.removeSpan(it)
         }
@@ -271,13 +281,20 @@ class MainActivity : Activity() {
 
             val color = when {
                 word.startsWith("//") -> commentColor
-                word.startsWith("\"") || word.startsWith("'") -> stringColor
-                word.firstOrNull()?.isDigit() == true -> numberColor
+
+                word.startsWith("\"") ||
+                    word.startsWith("'") -> stringColor
+
+                word.firstOrNull()?.isDigit() == true ->
+                    numberColor
+
                 word in keywords -> keywordColor
+
                 word.matches(Regex("[A-Za-z_]\\w*")) &&
-                        source.substring(
-                            match.range.last + 1
-                        ).trimStart().startsWith("(") -> functionColor
+                    source.substring(match.range.last + 1)
+                        .trimStart().startsWith("(") ->
+                    functionColor
+
                 else -> null
             }
 
@@ -304,12 +321,14 @@ class MainActivity : Activity() {
 
             status.text = "SAVED • $activeFile"
             toast("File berhasil disimpan!")
+
         } catch (e: Exception) {
             toast("Save error: ${e.message}")
         }
     }
 
     private fun showFiles() {
+
         val title = TextView(this).apply {
             text = "PROJECT FILE MANAGER"
             textSize = 17f
@@ -326,17 +345,14 @@ class MainActivity : Activity() {
             createFile()
         }
 
-        addToolbarButton(actions, "IMPORT FILE") {
+        addToolbarButton(actions, "IMPORT") {
             openDocument()
-        }
-
-        addToolbarButton(actions, "OPEN FOLDER") {
-            openFolder()
         }
 
         content.addView(actions)
 
         val scroll = ScrollView(this)
+
         val list = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
@@ -366,13 +382,18 @@ class MainActivity : Activity() {
                 textSize = 14f
                 setTextColor(white)
                 setPadding(12, 16, 8, 16)
-                setOnClickListener {
-                    activeFile = file.name
-                    internalFiles = true
 
-                    val data = file.readText()
-                    showPage("EDITOR")
-                    editor.setText(data)
+                setOnClickListener {
+                    try {
+                        activeFile = file.name
+                        val data = file.readText()
+
+                        showPage("EDITOR")
+                        editor.setText(data)
+
+                    } catch (e: Exception) {
+                        toast("Open error: ${e.message}")
+                    }
                 }
             }
 
@@ -381,13 +402,19 @@ class MainActivity : Activity() {
             val delete = TextView(this).apply {
                 text = "DELETE"
                 textSize = 10f
-                setTextColor(Color.rgb(255, 100, 100))
+                setTextColor(Color.RED)
                 setPadding(12, 12, 12, 12)
 
                 setOnClickListener {
-                    file.delete()
-                    showFiles()
-                    toast("File dihapus")
+                    AlertDialog.Builder(this@MainActivity)
+                        .setTitle("Delete file?")
+                        .setMessage(file.name)
+                        .setPositiveButton("DELETE") { _, _ ->
+                            file.delete()
+                            showFiles()
+                        }
+                        .setNegativeButton("CANCEL", null)
+                        .show()
                 }
             }
 
@@ -396,12 +423,16 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun addFileLabel(parent: LinearLayout, value: String) {
+    private fun addFileLabel(
+        parent: LinearLayout,
+        value: String
+    ) {
         val label = TextView(this).apply {
             text = value
             setTextColor(white)
             setPadding(12, 20, 12, 20)
         }
+
         parent.addView(label)
     }
 
@@ -415,20 +446,31 @@ class MainActivity : Activity() {
             .setTitle("CREATE NEW FILE")
             .setView(input)
             .setPositiveButton("CREATE") { _, _ ->
+
                 var name = input.text.toString().trim()
 
                 if (name.isNotEmpty()) {
-                    if (!name.contains(".")) name += ".pwn"
 
-                    if (name.contains("/") || name.contains("\\")) {
+                    if (!name.contains(".")) {
+                        name += ".pwn"
+                    }
+
+                    if (name.contains("/") ||
+                        name.contains("\\")) {
                         toast("Nama file tidak valid")
                         return@setPositiveButton
                     }
 
-                    activeFile = name
-                    openFileOutput(name, MODE_PRIVATE).close()
-                    showPage("EDITOR")
-                    editor.setText("")
+                    try {
+                        activeFile = name
+                        openFileOutput(name, MODE_PRIVATE).close()
+
+                        showPage("EDITOR")
+                        editor.setText("")
+
+                    } catch (e: Exception) {
+                        toast("Create error: ${e.message}")
+                    }
                 }
             }
             .setNegativeButton("CANCEL", null)
@@ -444,11 +486,6 @@ class MainActivity : Activity() {
         startActivityForResult(intent, 100)
     }
 
-    private fun openFolder() {
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
-        startActivityForResult(intent, 102)
-    }
-
     private fun saveExternal() {
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
@@ -460,23 +497,57 @@ class MainActivity : Activity() {
     }
 
     private fun compilePawn() {
+
         if (!activeFile.endsWith(".pwn", true)) {
             toast("Pilih file Pawn (.pwn) terlebih dahulu")
             return
         }
 
-        status.text = "COMPILER NOT INSTALLED"
+        val source = File(filesDir, activeFile)
 
-        AlertDialog.Builder(this)
-            .setTitle("PAWN COMPILER")
-            .setMessage(
-                "Editor sudah siap, tetapi compiler Pawn belum " +
-                "disertakan dalam project.\n\n" +
-                "Untuk menghasilkan file .amx, kita perlu " +
-                "mengintegrasikan pawncc Android yang kompatibel."
-            )
-            .setPositiveButton("OK", null)
-            .show()
+        if (!source.exists()) {
+            toast("Simpan file terlebih dahulu")
+            return
+        }
+
+        saveInternal()
+
+        val compiler = File(filesDir, "pawncc")
+
+        if (!compiler.exists() || !compiler.canExecute()) {
+
+            AlertDialog.Builder(this)
+                .setTitle("PAWN COMPILER")
+                .setMessage(
+                    "Pawn compiler Android belum tersedia.\n\n" +
+                    "File .pwn sudah disimpan, tetapi belum bisa " +
+                    "menghasilkan .amx."
+                )
+                .setPositiveButton("OK", null)
+                .show()
+
+            status.text = "COMPILER NOT INSTALLED"
+            return
+        }
+
+        try {
+            val result = PawnCompiler(compiler).compile(source)
+
+            status.text = if (result.success) {
+                "COMPILE SUCCESS"
+            } else {
+                "COMPILE FAILED"
+            }
+
+            AlertDialog.Builder(this)
+                .setTitle(if (result.success) "COMPILE SUCCESS" else "COMPILE FAILED")
+                .setMessage(result.output)
+                .setPositiveButton("OK", null)
+                .show()
+
+        } catch (e: Exception) {
+            toast("Compiler error: ${e.message}")
+        }
     }
 
     private fun showTerminal() {
@@ -490,10 +561,13 @@ class MainActivity : Activity() {
     }
 
     private fun toast(message: String) {
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        Toast.makeText(
+            this,
+            message,
+            Toast.LENGTH_SHORT
+        ).show()
     }
 
-    
     @Deprecated("Deprecated in Android API")
     override fun onActivityResult(
         requestCode: Int,
@@ -504,13 +578,14 @@ class MainActivity : Activity() {
 
         if (resultCode != RESULT_OK) return
 
-        val uri = data?.data ?: return
+        val uri: Uri = data?.data ?: return
 
         when (requestCode) {
 
             100 -> {
                 try {
                     contentResolver.openInputStream(uri)?.use { stream ->
+
                         val text = stream.bufferedReader().use {
                             it.readText()
                         }
@@ -533,6 +608,7 @@ class MainActivity : Activity() {
             101 -> {
                 try {
                     contentResolver.openOutputStream(uri)?.use { output ->
+
                         output.write(
                             editor.text.toString().toByteArray()
                         )
@@ -544,80 +620,6 @@ class MainActivity : Activity() {
                 } catch (e: Exception) {
                     toast("Export error: ${e.message}")
                 }
-            }
-
-            102 -> {
-                try {
-                    contentResolver.takePersistableUriPermission(
-                        uri,
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                    )
-
-                    status.text = "FOLDER ACCESS GRANTED"
-                    toast("Folder berhasil dipilih!")
-
-                } catch (e: Exception) {
-                    toast("Folder error: ${e.message}")
-                }
-            }
-        }
-    }
-}
-
-    }
-    ) {
-        super.onActivityResult(requestCode, resultCode, data)
-
-        if (resultCode != RESULT_OK) return
-
-        val uri: Uri = data?.data ?: return
-
-        when (requestCode) {
-            100 -> {
-                try {
-                    contentResolver.openInputStream(uri)?.use { stream ->
-                        val text = stream.bufferedReader().use(
-                            BufferedReader::readText
-                        )
-
-                        activeFile = uri.lastPathSegment
-                            ?.substringAfterLast(":")
-                            ?.substringAfterLast("/")
-                            ?: "imported.pwn"
-
-                        showPage("EDITOR")
-                        editor.setText(text)
-                    }
-
-                    status.text = "FILE OPENED"
-                } catch (e: Exception) {
-                    toast("Open error: ${e.message}")
-                }
-            }
-
-            101 -> {
-                try {
-                    contentResolver.openOutputStream(uri)?.use {
-                        it.write(editor.text.toString().toByteArray())
-                    }
-
-                    status.text = "EXPORTED • $activeFile"
-                    toast("File berhasil diekspor!")
-                } catch (e: Exception) {
-                    toast("Export error: ${e.message}")
-                }
-            }
-
-            102 -> {
-                contentResolver.takePersistableUriPermission(
-                    uri,
-                    Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                )
-
-                status.text = "FOLDER ACCESS GRANTED"
-                toast("Folder berhasil dipilih")
             }
         }
     }
